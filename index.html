@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071b2b">
+  <meta name="description" content="HydroSentry community flood reporting and monitoring app.">
+  <title>HydroSentry</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/hydrosentry.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/hydrosentry.svg">
+  <style>
+    :root{color-scheme:dark;--bg:#071b2b;--panel:#0d2a40;--line:#20435b;--text:#eff8ff;--muted:#a8c0d1;--accent:#21c7b7}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    body{display:flex;flex-direction:column;overflow:hidden}
+    header{min-height:64px;padding:10px max(14px,env(safe-area-inset-left)) 10px max(14px,env(safe-area-inset-right));display:flex;align-items:center;gap:12px;background:#091f31;border-bottom:1px solid var(--line);z-index:2}
+    .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+    .brand img{width:38px;height:38px}
+    .brand strong{display:block;font-size:16px;letter-spacing:.2px}
+    .brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+    .actions{display:flex;gap:7px;align-items:center}
+    button,.open-link{border:1px solid #31536a;background:#12334a;color:var(--text);border-radius:10px;padding:9px 11px;font:600 12px inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+    button:hover,.open-link:hover{background:#19445d}
+    button.primary{background:#087f7b;border-color:#13a69d}
+    button:focus-visible,.open-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    main{position:relative;flex:1;min-height:0;background:#fff}
+    iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+    .fallback{display:none;position:absolute;inset:0;align-items:center;justify-content:center;padding:24px;background:linear-gradient(145deg,#071b2b,#103b50)}
+    .fallback-card{max-width:460px;text-align:center;background:#0d2a40;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 18px 60px #0005}
+    .fallback-card img{width:68px;height:68px}
+    .fallback-card h1{font-size:23px;margin:14px 0 8px}
+    .fallback-card p{color:var(--muted);line-height:1.55;font-size:14px}
+    .fallback-card .open-link{display:inline-block;margin-top:8px;background:#087f7b;border-color:#13a69d;padding:12px 18px}
+    footer{min-height:27px;padding:5px 14px calc(5px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:10px;color:#91adbf;background:#091f31;border-top:1px solid var(--line);font-size:10px}
+    .status{display:flex;align-items:center;gap:6px}.dot{width:7px;height:7px;border-radius:50%;background:#21c7b7}
+    @media(max-width:560px){header{min-height:58px}.brand small{display:none}.actions{gap:5px}button,.open-link{padding:8px;font-size:11px}.hide-mobile{display:none}footer{font-size:9px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./icons/hydrosentry.svg" alt="">
+      <div><strong>HydroSentry</strong><small>Community Flood Reporting &amp; Monitoring</small></div>
+    </div>
+    <nav class="actions" aria-label="App controls">
+      <button id="refresh" type="button" title="Reload HydroSentry">↻ <span class="hide-mobile">Refresh</span></button>
+      <button id="fullscreen" type="button" title="Toggle full screen">⛶ <span class="hide-mobile">Full screen</span></button>
+      <button id="install" class="primary" type="button" hidden>＋ Install</button>
+      <a class="open-link" href="https://hydrosentry-web.vercel.app/" target="_blank" rel="noopener noreferrer">Open site ↗</a>
+    </nav>
+  </header>
+  <main id="app-frame">
+    <iframe id="site" title="HydroSentry application" src="https://hydrosentry-web.vercel.app/" allow="geolocation; camera; microphone; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <section class="fallback" id="fallback" aria-live="polite">
+      <div class="fallback-card">
+        <img src="./icons/hydrosentry.svg" alt="">
+        <h1>Open HydroSentry</h1>
+        <p>The website may prevent display inside this wrapper. Open HydroSentry directly in a new tab to use all features.</p>
+        <a class="open-link" href="https://hydrosentry-web.vercel.app/" target="_blank" rel="noopener noreferrer">Launch HydroSentry ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer><span class="status"><i class="dot"></i> Wrapper ready</span><span>HydroSentry · Flood awareness for communities</span></footer>
+  <script>
+    const site = document.getElementById('site');
+    document.getElementById('refresh').addEventListener('click', () => { site.src = site.src; });
+    document.getElementById('fullscreen').addEventListener('click', async () => {
+      const target = document.getElementById('app-frame');
+      try {
+        if (!document.fullscreenElement) await target.requestFullscreen();
+        else await document.exitFullscreen();
+      } catch (_) { window.open('https://hydrosentry-web.vercel.app/','_blank','noopener'); }
+    });
+    // Cross-origin frame restrictions cannot be inspected by the wrapper.
+    // Keep a visible direct-launch option available in the header at all times.
+    let installPrompt;
+    const installButton = document.getElementById('install');
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault(); installPrompt = event; installButton.hidden = false;
+    });
+    installButton.addEventListener('click', async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt(); await installPrompt.userChoice;
+      installPrompt = null; installButton.hidden = true;
+    });
+    window.addEventListener('appinstalled', () => { installButton.hidden = true; });
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
